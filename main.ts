@@ -7,6 +7,7 @@
 // text (VT, FF, NBSP, Unicode spaces, U+2028/29, BOM all stay as-is).
 // Single linear byte pass: no regex (regexes like /[ \t]+$/gm re-scan long
 // blank runs quadratically), no string decode/encode round-trip.
+// Local aliases for the hot loop: avoids repeated property lookups per byte.
 const fs = require('node:fs');
 const path = require('node:path');
 const inpDir = process.env.MAKEFUN_INPUT_DIR || '/input';
@@ -16,8 +17,9 @@ const names = fs.existsSync(inpDir) ? fs.readdirSync(inpDir).filter(n => n.endsW
 for (const name of names) {
   const b = fs.readFileSync(path.join(inpDir, name));
   const out = Buffer.allocUnsafe(b.length);
+  const len = b.length;
   let w = 0, pending = false;
-  for (let i = 0; i < b.length; i++) {
+  for (let i = 0; i < len; i++) {
     const c = b[i];
     if (c === 32 || c === 9) { pending = true; continue; }
     if (c === 10) { pending = false; out[w++] = 10; continue; }
